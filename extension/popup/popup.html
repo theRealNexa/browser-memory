@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Browser Memory</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Browser Memory</h1>
+      <button id="refresh" type="button">Refresh</button>
+    </header>
+    <p id="summary" class="muted"></p>
+    <main id="list"></main>
+    <p id="empty" class="muted" hidden>
+      No ChatGPT or Claude tabs are open in this Chrome profile.
+    </p>
+    <p id="error" class="error" hidden></p>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
