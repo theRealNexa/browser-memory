@@ -56,8 +56,8 @@ function renderCard(record) {
   top.append(el('span', 'platform', label));
   top.append(
     el(
-      `chip ${record.detectionStatus}`.replace(/^/, 'span:').split(':')[1],
-      undefined,
+      'span',
+      `chip ${record.detectionStatus}`,
       STATUS_LABEL[record.detectionStatus] ?? record.detectionStatus,
     ),
   );
