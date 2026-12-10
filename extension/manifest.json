@@ -3,7 +3,7 @@
   "name": "Browser Memory",
   "version": "0.1.0",
   "description": "Discovers and classifies ChatGPT and Claude tabs across all windows in one Chrome profile.",
-  "permissions": ["tabs", "scripting"],
+  "permissions": ["tabs", "scripting", "webNavigation"],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
