@@ -3,6 +3,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .config import ALLOWED_HOSTS
+from .routers import accounts
 from .security import register_origin_guard
 
 
@@ -15,6 +16,8 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     def health() -> dict:
         return {"status": "ok", "version": __version__}
+
+    app.include_router(accounts.router)
 
     return app
 
