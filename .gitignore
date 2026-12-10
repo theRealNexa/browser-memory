@@ -5,3 +5,13 @@ node_modules/
 Thumbs.db
 .vscode/
 .idea/
+
+# Python / backend
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/data/
+*.db
+*.db-wal
+*.db-shm

@@ -1,0 +1,22 @@
+from fastapi import FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+
+from . import __version__
+from .config import ALLOWED_HOSTS
+from .security import register_origin_guard
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Browser Memory", version=__version__)
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+    register_origin_guard(app)
+
+    @app.get("/api/health")
+    def health() -> dict:
+        return {"status": "ok", "version": __version__}
+
+    return app
+
+
+app = create_app()
