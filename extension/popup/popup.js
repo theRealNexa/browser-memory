@@ -1,5 +1,8 @@
-// Popup: asks the service worker for a fresh scan and lists every detected
-// ChatGPT / Claude tab across all windows. Click a row to jump to that tab.
+// Popup: rescans this profile, pushes a fresh report to the local backend, then shows
+// the machine-wide dashboard plus this profile's tab list. Click a row to jump to a tab.
+
+import { reportSnapshot } from '../background/reporter.js';
+import { loadSummary } from './summary.js';
 
 const listEl = document.getElementById('list');
 const summaryEl = document.getElementById('summary');
@@ -30,7 +33,7 @@ function el(tag, className, text) {
 }
 
 function shortId(id) {
-  return id.length > 13 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
+  return id.length > 13 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id;
 }
 
 async function focusTab(record) {
@@ -50,7 +53,7 @@ function renderCard(record) {
   card.addEventListener('click', () => focusTab(record));
 
   const top = el('div', 'row');
-  const label = `${PLATFORM_LABEL[record.platform] ?? record.platform} · ${
+  const label = `${PLATFORM_LABEL[record.platform] ?? record.platform} \u00b7 ${
     PAGE_LABEL[record.pageType] ?? record.pageType
   }`;
   top.append(el('span', 'platform', label));
@@ -72,7 +75,7 @@ function renderCard(record) {
   if (record.active) flags.push('active');
   if (record.discarded) flags.push('suspended');
   else if (record.loadStatus === 'loading') flags.push('loading');
-  bottom.append(el('span', 'meta', flags.join(' · ')));
+  bottom.append(el('span', 'meta', flags.join(' \u00b7 ')));
   card.append(bottom);
 
   return card;
@@ -119,19 +122,21 @@ function showError(message) {
 
 async function load() {
   refreshBtn.disabled = true;
-  summaryEl.textContent = 'Scanning…';
+  summaryEl.textContent = 'Scanning\u2026';
   try {
     const response = await chrome.runtime.sendMessage({ type: 'browser-memory:scan' });
     if (!response?.ok) throw new Error(response?.error ?? 'Scan failed');
     render(response.records);
+    // Push this profile's fresh state first so the aggregate includes it right away.
+    await reportSnapshot(response.records);
   } catch (err) {
     listEl.replaceChildren();
     emptyEl.hidden = true;
     summaryEl.textContent = '';
     showError(`Scan failed: ${err.message ?? err}`);
-  } finally {
-    refreshBtn.disabled = false;
   }
+  await loadSummary(); // shown even if the local scan failed
+  refreshBtn.disabled = false;
 }
 
 refreshBtn.addEventListener('click', load);

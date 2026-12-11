@@ -10,6 +10,24 @@
       <h1>Browser Memory</h1>
       <button id="refresh" type="button">Refresh</button>
     </header>
+
+    <section id="dashboard" aria-label="All Chrome profiles">
+      <div class="total">
+        <span class="label">Open chatbot tabs</span>
+        <span id="count-total" class="big">-</span>
+      </div>
+      <dl class="stats">
+        <div><dt>ChatGPT</dt><dd id="count-chatgpt">-</dd></div>
+        <div><dt>Claude</dt><dd id="count-claude">-</dd></div>
+        <div><dt>Reporting profiles</dt><dd id="count-profiles">-</dd></div>
+      </dl>
+      <p class="status-line">Status: <strong id="backend-status" data-state="pending">Checking...</strong></p>
+      <p id="backend-fresh" class="muted small"></p>
+      <p id="backend-hint" class="muted small" hidden>Start the local backend from the backend folder (see the README).</p>
+      <button id="open-accounts" type="button" class="link">Manage accounts</button>
+    </section>
+
+    <h2>This profile</h2>
     <p id="summary" class="muted"></p>
     <main id="list"></main>
     <p id="empty" class="muted" hidden>
