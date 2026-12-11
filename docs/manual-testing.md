@@ -1,6 +1,6 @@
 # Manual testing (Phase 1)
 
-Load `extension/` unpacked at `chrome://extensions`, then walk through the acceptance criteria.
+Load `extension/` unpacked at `chrome://extensions`, then walk through the acceptance criteria. Phase 1 detection works with or without the backend running; for the cross-profile dashboard see `multi-profile-testing.md`.
 
 1. **Loads.** No errors on the extensions page. If something fails, click *Errors* on the card or *Inspect views: service worker*.
 2. **Discovers tabs.** Open a ChatGPT tab and a Claude tab, click the extension icon, and both appear.
@@ -13,7 +13,7 @@ Load `extension/` unpacked at `chrome://extensions`, then walk through the accep
    - From a home page, send a first message so the URL changes to `/c/<id>` (or `/chat/<id>`) without a reload: the record updates to Conversation.
 6. **Background and loading tabs.** Open a tab in the background and quickly open the popup: it shows Loading, then settles. A discarded (suspended) tab with an unrecognized URL shows Unavailable until it is reactivated.
 7. **Popup.** Platform, page type, conversation ID (hover for full ID), window/tab info, and detection status are shown. Closing all ChatGPT/Claude tabs shows the empty state. Clicking a row switches to that tab.
-8. **No message handling.** In `extension/`, nothing reads message text, makes network requests, or writes to storage. The only page access is the element-count probe in `adapters/*.js`.
+8. **No message handling.** Nothing in `extension/` reads message text or touches cookies or tokens. The only page access is the element-count probe in `adapters/*.js`. The only data sent anywhere is the minimal tab metadata (tab key, provider, URL without query or hash, page type) to the local backend at `127.0.0.1`, and the only thing stored by the extension is its random installation ID.
 
 ## When ChatGPT or Claude change
 
