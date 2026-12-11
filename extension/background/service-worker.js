@@ -1,31 +1,53 @@
-// Browser Memory - background service worker (Phase 1).
+// Browser Memory - background service worker.
 //
 // Keeps an in-memory map of detected tabs and refreshes it when tabs are
 // created, updated, removed, moved, or navigate (including single-page-app
-// navigation). Nothing is persisted. The map is rebuilt whenever the service
-// worker wakes, and the popup forces a full rescan every time it opens.
+// navigation). Every change, plus a 30s alarm, sends a full snapshot of this
+// profile's tabs to the local backend (which doubles as the heartbeat).
+// Nothing is persisted except the installation ID. The map is rebuilt whenever
+// the service worker wakes, and the popup forces a full rescan when it opens.
 
 import { scanAllTabs, scanTab, needsRetry } from './scanner.js';
 import { ALL_HOSTS } from '../adapters/index.js';
+import { reportSnapshot } from './reporter.js';
+import { HEARTBEAT_PERIOD_MINUTES } from './config.js';
 
 const DEBOUNCE_MS = 250;
+const REPORT_DEBOUNCE_MS = 1000;
 const RETRY_DELAYS_MS = [1500, 4000, 10000];
+const HEARTBEAT_ALARM = 'browser-memory-heartbeat';
 
 const cache = new Map(); // tabId -> record
 const timers = new Map(); // tabId -> pending refresh timeout
 const retryCounts = new Map(); // tabId -> retries used
+let reportTimer = null;
 
 function updateBadge() {
   chrome.action.setBadgeBackgroundColor({ color: '#4b5563' });
   chrome.action.setBadgeText({ text: cache.size ? String(cache.size) : '' });
 }
 
+// --- Reporting to the local backend ---------------------------------------
+function scheduleReport() {
+  clearTimeout(reportTimer);
+  reportTimer = setTimeout(async () => {
+    await ready;
+    await reportSnapshot([...cache.values()]);
+  }, REPORT_DEBOUNCE_MS);
+}
+
+function onCacheChanged() {
+  updateBadge();
+  scheduleReport();
+}
+
+// --- Per-tab detection state -----------------------------------------------
 function forget(tabId) {
   clearTimeout(timers.get(tabId));
   timers.delete(tabId);
   retryCounts.delete(tabId);
   cache.delete(tabId);
-  updateBadge();
+  onCacheChanged();
 }
 
 function queueRefresh(tabId, delay = DEBOUNCE_MS) {
@@ -73,7 +95,7 @@ async function refreshTab(tabId) {
     return;
   }
   cache.set(tabId, record);
-  updateBadge();
+  onCacheChanged();
   scheduleRetry(record);
 }
 
@@ -85,7 +107,7 @@ async function fullScan() {
     cache.set(record.tabId, record);
     scheduleRetry(record);
   }
-  updateBadge();
+  onCacheChanged();
   return records;
 }
 
@@ -120,6 +142,20 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(
   },
   { url: ALL_HOSTS.map((host) => ({ hostEquals: host, schemes: ['https'] })) },
 );
+
+// --- Heartbeat -------------------------------------------------------------
+// Alarms can be cleared when Chrome restarts, so make sure one exists on every wake.
+async function ensureHeartbeatAlarm() {
+  const existing = await chrome.alarms.get(HEARTBEAT_ALARM);
+  if (!existing) {
+    chrome.alarms.create(HEARTBEAT_ALARM, { periodInMinutes: HEARTBEAT_PERIOD_MINUTES });
+  }
+}
+ensureHeartbeatAlarm();
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === HEARTBEAT_ALARM) scheduleReport();
+});
 
 // --- Popup requests --------------------------------------------------------
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

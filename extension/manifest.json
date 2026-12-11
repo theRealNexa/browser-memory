@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Browser Memory",
-  "version": "0.1.0",
-  "description": "Discovers and classifies ChatGPT and Claude tabs across all windows in one Chrome profile.",
-  "permissions": ["tabs", "scripting", "webNavigation"],
+  "version": "0.2.0",
+  "description": "Discovers and classifies ChatGPT and Claude tabs across all windows in one Chrome profile and reports counts to a local backend.",
+  "permissions": ["tabs", "scripting", "webNavigation", "storage", "alarms"],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
-    "https://claude.ai/*"
+    "https://claude.ai/*",
+    "http://127.0.0.1:8000/*"
   ],
   "background": {
     "service_worker": "background/service-worker.js",
