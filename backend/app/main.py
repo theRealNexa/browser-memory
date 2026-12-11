@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .config import ALLOWED_HOSTS
-from .routers import accounts
+from .routers import accounts, tabs
 from .security import register_origin_guard
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -24,6 +24,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "version": __version__}
 
     app.include_router(accounts.router)
+    app.include_router(tabs.router)
 
     @app.get("/accounts", include_in_schema=False)
     def accounts_page() -> FileResponse:
