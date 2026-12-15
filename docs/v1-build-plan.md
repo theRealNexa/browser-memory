@@ -1,0 +1,85 @@
+# v1: Cross-Platform AI Project Continuity
+
+## What v1 is
+
+A button that turns a GitHub repo into a handoff prompt for the next chatbot.
+
+1. Register a project (a GitHub repo) and an ordered chain of chatbot accounts.
+2. The repo carries three state files that chatbots keep updated: `AGENTS.md`, `HANDOFF.md`, `DECISIONS.md`.
+3. When a chatbot hits its limit, click **Switch to next**. The tool reads the state files, recent commits and open issues, builds a short handoff prompt, copies it, and opens the next chatbot.
+4. Paste it in. The next chatbot continues from the repo.
+
+The user triggers every switch. No limit detection, no auto-paste, no reading of chats in v1.
+
+## Principles
+
+- The repo is the source of truth. The prompt is a pointer to it, not a dump of it.
+- One stage per PR. Each PR is small, reviewable and leaves `main` working.
+- Reuse what exists: SQLite schema, router pattern, `TrustedHostMiddleware`, origin guard, static pages.
+- Nothing is merged without its tests.
+
+## Stages
+
+| PR | Stage | Status |
+|----|-------|--------|
+| 1 | Spec and build plan (this file) | in review |
+| 2 | Schema: Gemini provider, `projects`, `project_accounts` | todo |
+| 3 | Projects API | todo |
+| 4 | GitHub read client | todo |
+| 5 | Repo state templates | todo |
+| 6 | Handoff generator | todo |
+| 7 | Projects page and Switch to next | todo |
+| 8 | Docs and privacy update | todo |
+
+### PR 1: Spec and build plan
+This document.
+
+### PR 2: Schema
+- Rebuild `platform_accounts` and `tab_presence` to allow provider `gemini` (SQLite cannot alter a CHECK constraint, so this is a table rebuild with data copied across).
+- Add `projects` (id, name, github_owner, github_repo, default_branch, created_at, updated_at).
+- Add `project_accounts` (project_id, account_id, position), unique per project and account.
+- Update the extension adapters' provider list only if a Gemini adapter is in scope; otherwise leave the extension untouched.
+- Done when: existing tests pass, a migration test proves existing rows survive.
+
+### PR 3: Projects API
+- `/api/projects` CRUD, following the style of `routers/accounts.py`.
+- Attach, reorder and detach accounts on a project.
+- Validate owner/repo format. Reject duplicate repo registrations.
+- Done when: tests cover create, duplicate, reorder, delete cascade.
+
+### PR 4: GitHub read client
+- Read-only client for: file contents, commits since a given commit or date, open issues, branches.
+- Token from the `GITHUB_TOKEN` env var only. Never stored in SQLite, never logged.
+- Done when: tests run against a mocked HTTP layer, and errors (401, 404, rate limit) map to clear API errors.
+
+### PR 5: Repo state templates
+- Templates for `AGENTS.md`, `HANDOFF.md`, `DECISIONS.md`.
+- `GET /api/projects/{id}/templates` returns them for the user to commit. Writing into the repo automatically is out of v1.
+- Done when: templates exist, are tested for stable output, and `AGENTS.md` tells any chatbot to read `HANDOFF.md` first and update it after each chunk of work.
+
+### PR 6: Handoff generator
+- `POST /api/projects/{id}/handoff?target=<provider>`.
+- Reads the state files, commits since the last handoff, open issues and branches through the PR 4 client.
+- Returns a short prompt with a per-provider wrapper. Falls back to a clear message if the state files are missing.
+- Done when: tests cover missing files, empty repo, and each provider wrapper.
+
+### PR 7: Projects page and Switch to next
+- New static page next to `/accounts`: project list, ordered chain, **Switch to next**.
+- Switch calls the handoff endpoint, copies the prompt, and opens the next provider's site.
+- Done when: the flow works by hand on a scratch repo (see gate below).
+
+### PR 8: Docs and privacy
+- Update the README: the backend now makes outbound GitHub calls and uses a token, so "local only" needs rewording.
+- Add a manual testing guide for the switch flow.
+
+## Gate before PR 5
+
+On a scratch repo, check what ChatGPT, Claude and Gemini can each actually read and write through their own GitHub integrations. If one is read-only, it cannot be a full worker, and PRs 5 to 7 change.
+
+## After v1 (not in scope)
+
+1. Autofill: the extension fills the chat box and leaves sending to the user.
+2. Auto-send once per-provider adapters are stable.
+3. Limit detection.
+
+Each of these needs permissions to write into chat pages and a README update. Check each provider's terms before building.
