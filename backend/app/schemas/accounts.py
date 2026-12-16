@@ -9,7 +9,7 @@ from pydantic import (
     model_validator,
 )
 
-Provider = Literal["chatgpt", "claude"]
+Provider = Literal["chatgpt", "claude", "gemini"]
 DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
 
