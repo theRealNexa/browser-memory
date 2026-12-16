@@ -1,6 +1,6 @@
 // Account management page. All IDs come from the backend; this page never creates one.
 
-const PROVIDER_LABEL = { chatgpt: 'ChatGPT', claude: 'Claude' };
+const PROVIDER_LABEL = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini' };
 const API = '/api/accounts';
 
 const addForm = document.getElementById('add-form');
