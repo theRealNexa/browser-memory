@@ -22,8 +22,8 @@ The user triggers every switch. No limit detection, no auto-paste, no reading of
 
 | PR | Stage | Status |
 |----|-------|--------|
-| 1 | Spec and build plan (this file) | in review |
-| 2 | Schema: Gemini provider, `projects`, `project_accounts` | todo |
+| 1 | Spec and build plan (this file) | done |
+| 2 | Schema: Gemini provider, `projects`, `project_accounts` | in review |
 | 3 | Projects API | todo |
 | 4 | GitHub read client | todo |
 | 5 | Repo state templates | todo |
@@ -36,15 +36,17 @@ This document.
 
 ### PR 2: Schema
 - Rebuild `platform_accounts` and `tab_presence` to allow provider `gemini` (SQLite cannot alter a CHECK constraint, so this is a table rebuild with data copied across).
-- Add `projects` (id, name, github_owner, github_repo, default_branch, created_at, updated_at).
+- Add `projects` (id, name, github_owner, github_repo, default_branch, created_at, updated_at). The repo is unique, ignoring case.
 - Add `project_accounts` (project_id, account_id, position), unique per project and account.
-- Update the extension adapters' provider list only if a Gemini adapter is in scope; otherwise leave the extension untouched.
+- The accounts API accepts `gemini` and returns a clear conflict message for duplicates.
+- Not in this PR: the tabs API and the extension still only report ChatGPT and Claude, and the accounts page dropdown has no Gemini option yet.
 - Done when: existing tests pass, a migration test proves existing rows survive.
 
 ### PR 3: Projects API
 - `/api/projects` CRUD, following the style of `routers/accounts.py`.
 - Attach, reorder and detach accounts on a project.
 - Validate owner/repo format. Reject duplicate repo registrations.
+- Add Gemini to the accounts page dropdown.
 - Done when: tests cover create, duplicate, reorder, delete cascade.
 
 ### PR 4: GitHub read client
