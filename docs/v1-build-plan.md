@@ -24,8 +24,8 @@ The user triggers every switch. No limit detection, no auto-paste, no reading of
 |----|-------|--------|
 | 1 | Spec and build plan (this file) | done |
 | 2 | Schema: Gemini provider, `projects`, `project_accounts` | done |
-| 3 | Projects API | in review |
-| 4 | GitHub read client | todo |
+| 3 | Projects API | done |
+| 4 | GitHub read client | in review |
 | 5 | Repo state templates | todo |
 | 6 | Handoff generator | todo |
 | 7 | Projects page and Switch to next | todo |
@@ -48,9 +48,12 @@ This document.
 - Adds Gemini to the accounts page. Fixes the PR 2 test that expected Gemini to be rejected.
 
 ### PR 4: GitHub read client
-- Read-only client for: file contents, commits since a given commit or date, open issues, branches.
-- Token from the `GITHUB_TOKEN` env var only. Never stored in SQLite, never logged.
-- Done when: tests run against a mocked HTTP layer, and errors (401, 404, rate limit) map to clear API errors.
+- `services/github.py`: read-only client (GET only) for the repo, one file, commits (by branch and date, or since a given commit), open issues (pull requests excluded) and branches.
+- Token from the optional `GITHUB_TOKEN` env var only. Never stored in SQLite, kept out of settings `repr`, never put in an error message. Public repos work without it at a lower rate limit.
+- Failures become a `GitHubError` with a clear message: bad token 502, missing repo or file 404 (`GitHubNotFound`), rate limit 429 with the reset time, no permission 502, GitHub down 502, timeout 504. `main.py` turns them into JSON responses.
+- `GET /api/projects/{id}/github/status` checks the token against a project's repo, so you can confirm setup by hand before the handoff work depends on it.
+- `httpx` moves from dev-only to a runtime dependency.
+- Tests use a mocked HTTP layer. No network.
 
 ### PR 5: Repo state templates
 - Templates for `AGENTS.md`, `HANDOFF.md`, `DECISIONS.md`.
