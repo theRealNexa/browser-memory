@@ -15,7 +15,7 @@ from ..timeutil import iso, now_utc
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
 
-PROVIDER_LABELS = {"chatgpt": "ChatGPT", "claude": "Claude"}
+PROVIDER_LABELS = {"chatgpt": "ChatGPT", "claude": "Claude", "gemini": "Gemini"}
 
 
 def normalize_email(email: str) -> str:
