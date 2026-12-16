@@ -55,12 +55,13 @@ def test_duplicate_provider_email_is_rejected_case_and_whitespace_insensitive(cl
 def test_same_email_allowed_for_different_providers(client):
     assert make(client, provider="chatgpt").status_code == 201
     assert make(client, provider="claude").status_code == 201
+    assert make(client, provider="gemini").status_code == 201
 
 
 def test_validation_errors(client):
     assert make(client, email="not-an-email").status_code == 422
     assert make(client, name="   ").status_code == 422
-    assert make(client, provider="gemini").status_code == 422
+    assert make(client, provider="other").status_code == 422
     assert make(client, name="x" * 81).status_code == 422
 
 

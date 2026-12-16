@@ -23,8 +23,8 @@ The user triggers every switch. No limit detection, no auto-paste, no reading of
 | PR | Stage | Status |
 |----|-------|--------|
 | 1 | Spec and build plan (this file) | done |
-| 2 | Schema: Gemini provider, `projects`, `project_accounts` | in review |
-| 3 | Projects API | todo |
+| 2 | Schema: Gemini provider, `projects`, `project_accounts` | done |
+| 3 | Projects API | in review |
 | 4 | GitHub read client | todo |
 | 5 | Repo state templates | todo |
 | 6 | Handoff generator | todo |
@@ -39,15 +39,13 @@ This document.
 - Add `projects` (id, name, github_owner, github_repo, default_branch, created_at, updated_at). The repo is unique, ignoring case.
 - Add `project_accounts` (project_id, account_id, position), unique per project and account.
 - The accounts API accepts `gemini` and returns a clear conflict message for duplicates.
-- Not in this PR: the tabs API and the extension still only report ChatGPT and Claude, and the accounts page dropdown has no Gemini option yet.
-- Done when: existing tests pass, a migration test proves existing rows survive.
+- Not in this PR: the tabs API and the extension still only report ChatGPT and Claude.
 
 ### PR 3: Projects API
-- `/api/projects` CRUD, following the style of `routers/accounts.py`.
-- Attach, reorder and detach accounts on a project.
-- Validate owner/repo format. Reject duplicate repo registrations.
-- Add Gemini to the accounts page dropdown.
-- Done when: tests cover create, duplicate, reorder, delete cascade.
+- `/api/projects`: create, list, get, update (name and default branch only; the repo is fixed) and delete.
+- `PUT /api/projects/{id}/accounts` replaces the whole ordered chain, so attach, reorder and detach are one atomic call. Unknown or duplicate account IDs are rejected and the old chain is kept.
+- Validates GitHub owner, repo and branch names. A repo can be registered once, ignoring case.
+- Adds Gemini to the accounts page. Fixes the PR 2 test that expected Gemini to be rejected.
 
 ### PR 4: GitHub read client
 - Read-only client for: file contents, commits since a given commit or date, open issues, branches.
