@@ -26,7 +26,7 @@ The user triggers every switch. No limit detection, no auto-paste, no reading of
 | 2 | Schema: Gemini provider, `projects`, `project_accounts` | done |
 | 3 | Projects API | done |
 | 4 | GitHub read client | in review |
-| 5 | Repo state templates | todo |
+| 5 | Repo state templates | in review (stacked on PR 4) |
 | 6 | Handoff generator | todo |
 | 7 | Projects page and Switch to next | todo |
 | 8 | Docs and privacy update | todo |
@@ -56,9 +56,10 @@ This document.
 - Tests use a mocked HTTP layer. No network.
 
 ### PR 5: Repo state templates
-- Templates for `AGENTS.md`, `HANDOFF.md`, `DECISIONS.md`.
-- `GET /api/projects/{id}/templates` returns them for the user to commit. Writing into the repo automatically is out of v1.
-- Done when: templates exist, are tested for stable output, and `AGENTS.md` tells any chatbot to read `HANDOFF.md` first and update it after each chunk of work.
+- `services/templates.py` renders `AGENTS.md`, `HANDOFF.md` and `DECISIONS.md` for a project (name, repo, default branch filled in). Output is deterministic, and a project name can never add lines or headings.
+- `GET /api/projects/{id}/templates` returns the three files for the owner to commit. Read-only: nothing is written to GitHub in v1.
+- `AGENTS.md` tells any chatbot to read `HANDOFF.md` first and update it after every meaningful chunk of work, to work on `ai/<topic>` branches, never force-push, never claim untested work, and to put the handoff text in its reply if it cannot write to the repo.
+- Stacked on PR 4 because both edit `main.py`. Merge PR 4 first.
 
 ### PR 6: Handoff generator
 - `POST /api/projects/{id}/handoff?target=<provider>`.
@@ -75,9 +76,9 @@ This document.
 - Update the README: the backend now makes outbound GitHub calls and uses a token, so "local only" needs rewording.
 - Add a manual testing guide for the switch flow.
 
-## Gate before PR 5
+## Gate before PR 6
 
-On a scratch repo, check what ChatGPT, Claude and Gemini can each actually read and write through their own GitHub integrations. If one is read-only, it cannot be a full worker, and PRs 5 to 7 change.
+On a scratch repo, check what ChatGPT, Claude and Gemini can each actually read and write through their own GitHub integrations. If one is read-only, it can only be a reader, not a full worker. The templates already tell a chatbot that cannot write to put the handoff text in its reply, but PRs 6 and 7 should then wrap the prompt differently for that provider.
 
 ## After v1 (not in scope)
 

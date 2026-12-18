@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .config import ALLOWED_HOSTS
-from .routers import accounts, github, projects, tabs
+from .routers import accounts, github, projects, tabs, templates
 from .security import register_origin_guard
 from .services.github import GitHubError
 
@@ -31,6 +31,7 @@ def create_app() -> FastAPI:
     app.include_router(accounts.router)
     app.include_router(projects.router)
     app.include_router(github.router)
+    app.include_router(templates.router)
     app.include_router(tabs.router)
 
     @app.get("/accounts", include_in_schema=False)
